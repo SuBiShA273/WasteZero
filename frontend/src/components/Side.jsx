@@ -6,7 +6,8 @@ import {
   MessageCircle, 
   User, 
   Settings,
-  LogOut
+  LogOut,
+  HelpCircle
 } from 'lucide-react'
 
 const Side = () => {
@@ -17,6 +18,7 @@ const Side = () => {
     { icon: MessageCircle, label: 'Messages', active: false },
     { icon: User, label: 'My Profile', active: false },
     { icon: Settings, label: 'Settings', active: false },
+    { icon: HelpCircle, label: 'Help & Support', active: false },
   ]
 
   return (

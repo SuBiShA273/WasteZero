@@ -6,6 +6,8 @@ import viteLogo from '/vite.svg'
 import './App.css'
 import RegistrationPage from './pages/registration'
 import AdminDashboard from './pages/AdminDashboard'
+import VolunteerDashboard from './pages/VolunteerDashboard'
+import AppFooter from './components/AppFooter';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Side';
 
@@ -23,6 +25,12 @@ function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
+          </Route>
+
+          {/* Volunteer Routes */}
+          <Route path="/volunteer" element={<VolunteerLayout />}>
+            <Route index element={<VolunteerDashboard />} />
+            <Route path="dashboard" element={<VolunteerDashboard />} />
           </Route>
           
           {/* Catch all route - redirect to home */}
@@ -42,6 +50,20 @@ const AdminLayout = () => {
       {/* Main content area with left margin to account for sidebar on desktop only */}
       <div className="lg:ml-64 pt-16">
         <AdminDashboard />
+       <AppFooter />
+      </div>
+    </div>
+  )
+}
+const VolunteerLayout = () => {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <Sidebar />
+      {/* Main content area with left margin to account for sidebar on desktop only */}
+      <div className="lg:ml-64 pt-16">
+        <VolunteerDashboard />
+<AppFooter />
       </div>
     </div>
   )
