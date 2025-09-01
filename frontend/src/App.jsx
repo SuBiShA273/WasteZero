@@ -10,6 +10,7 @@ import VolunteerDashboard from './pages/VolunteerDashboard'
 import AppFooter from './components/AppFooter';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Side';
+import Forgot_Password from './pages/Forgot_Password';
 
 function App() {
 
@@ -20,6 +21,7 @@ function App() {
           {/* Public Routes */}
           <Route path="/" element={<RegistrationPage />} />
           <Route path="/register" element={<RegistrationPage />} />
+          <Route path="/otp" element={<Forgot_Password/>} />
           
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
