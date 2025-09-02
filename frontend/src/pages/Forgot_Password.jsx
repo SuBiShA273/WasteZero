@@ -89,6 +89,8 @@ function Forgot_Password() {
       setError("");
       await authAPI.resetPassword(email, password); // 🔗 backend
       alert(" Password reset successful!");
+      // ✅ Redirect user to login page
+      navigate("/login");
       setStep("email");
       setEmail("");
       setOtp(["", "", "", ""]);
