@@ -1,6 +1,8 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { FaRegCalendarAlt, FaRegChartBar, FaHandsHelping } from 'react-icons/fa';
+import { authAPI } from '../services/api';
 
 
 const Container = styled.div`
@@ -166,6 +168,31 @@ const LoginButton = styled.button`
   &:hover {
     background: #436146;
   }
+
+  &:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+`;
+
+const ErrorMessage = styled.div`
+  color: #d32f2f;
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+  padding: 8px;
+  background: #ffebee;
+  border-radius: 4px;
+  border-left: 4px solid #d32f2f;
+`;
+
+const SuccessMessage = styled.div`
+  color: #2e7d32;
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+  padding: 8px;
+  background: #e8f5e8;
+  border-radius: 4px;
+  border-left: 4px solid #2e7d32;
 `;
 
 const features = [
@@ -187,8 +214,71 @@ const features = [
 ];
 
 
-export default function App() {
+export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
+  const [formData, setFormData] = useState({
+    email: '',
+    password: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const navigate = useNavigate();
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+    // Clear error when user starts typing
+    if (error) setError('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await authAPI.login({
+        email: formData.email,
+        password: formData.password
+      });
+
+      setSuccess('Login successful! Redirecting...');
+      
+      // Store user data in localStorage (optional)
+      if (response.user) {
+        localStorage.setItem('user', JSON.stringify(response.user));
+      }
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+      }
+
+      // Redirect based on user role
+      setTimeout(() => {
+        if (response.user?.role === 'admin') {
+          navigate('/admin/dashboard');
+        } else if (response.user?.role === 'volunteer') {
+          navigate('/volunteer/dashboard');
+        } else {
+          navigate('/'); // Default to home
+        }
+      }, 1500);
+
+    } catch (error) {
+      console.error('Login error:', error);
+      setError(
+        error.response?.data?.message || 
+        error.message || 
+        'Login failed. Please check your credentials.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <Container>
@@ -220,13 +310,33 @@ export default function App() {
             <Tab active={!isLogin} onClick={() => setIsLogin(false)}>Register</Tab>
           </AuthTabs>
           <AuthTitle>Login to your account</AuthTitle>
-          <form>
-            <Label htmlFor='username'>Username</Label>
-            <Input id='username' placeholder='Enter your Username' />
+          {error && <ErrorMessage>{error}</ErrorMessage>}
+          {success && <SuccessMessage>{success}</SuccessMessage>}
+          <form onSubmit={handleSubmit}>
+            <Label htmlFor='email'>Email</Label>
+            <Input 
+              id='email' 
+              name='email'
+              type='email'
+              value={formData.email}
+              onChange={handleInputChange}
+              placeholder='Enter your Email' 
+              required
+            />
             <Label htmlFor='password'>Password</Label>
-            <Input id='password' type='password' placeholder='Enter your password' />
+            <Input 
+              id='password' 
+              name='password'
+              type='password' 
+              value={formData.password}
+              onChange={handleInputChange}
+              placeholder='Enter your password' 
+              required
+            />
             <Forgot>Forgotten Password?</Forgot>
-            <LoginButton>Login</LoginButton>
+            <LoginButton type="submit" disabled={loading}>
+              {loading ? 'Logging in...' : 'Login'}
+            </LoginButton>
           </form>
         </AuthBox>
       </RightSection>

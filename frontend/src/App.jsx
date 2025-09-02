@@ -1,16 +1,15 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
 import './App.css'
-import RegistrationPage from './pages/registration'
+import AuthPage from './pages/AuthPage'
 import AdminDashboard from './pages/AdminDashboard'
 import VolunteerDashboard from './pages/VolunteerDashboard'
 import AppFooter from './components/AppFooter';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Side';
 import Forgot_Password from './pages/Forgot_Password';
+import Homepage from './pages/Homepage';
 
 function App() {
 
@@ -19,10 +18,12 @@ function App() {
       <div className="min-h-screen bg-gray-50">
         <Routes>
           {/* Public Routes */}
-          <Route path="/" element={<RegistrationPage />} />
-          <Route path="/register" element={<RegistrationPage />} />
-          <Route path="/otp" element={<Forgot_Password/>} />
-          
+          <Route path="/" element={<Homepage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/register" element={<AuthPage />} />
+          <Route path="/otp" element={<Forgot_Password />} />
+
           {/* Admin Routes */}
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
@@ -34,7 +35,7 @@ function App() {
             <Route index element={<VolunteerDashboard />} />
             <Route path="dashboard" element={<VolunteerDashboard />} />
           </Route>
-          
+
           {/* Catch all route - redirect to home */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -51,8 +52,8 @@ const AdminLayout = () => {
       <Sidebar />
       {/* Main content area with left margin to account for sidebar on desktop only */}
       <div className="lg:ml-64 pt-16">
-        <AdminDashboard />
-       <AppFooter />
+        <Outlet />
+        <AppFooter />
       </div>
     </div>
   )
@@ -64,8 +65,8 @@ const VolunteerLayout = () => {
       <Sidebar />
       {/* Main content area with left margin to account for sidebar on desktop only */}
       <div className="lg:ml-64 pt-16">
-        <VolunteerDashboard />
-<AppFooter />
+        <Outlet />
+        <AppFooter />
       </div>
     </div>
   )

@@ -11,7 +11,7 @@ const EyeOffIcon = ({ onClick }) => (
 );
 
 
-export default function App() {
+export default function RegistrationPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
