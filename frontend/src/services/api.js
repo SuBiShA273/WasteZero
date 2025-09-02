@@ -23,6 +23,23 @@ export const authAPI = {
     const response = await api.post('/auth/logout');
     return response.data;
   },
+
+  // 🔹 Forgot Password Flow
+  sendOtp: async (email) => {
+  const response = await api.post('/auth/send-otp', { email });
+  return response.data;
+  },
+
+  verifyOtp: async (email, otp) => {
+    const response = await api.post('/auth/verify-otp', { email, otp });
+    return response.data;
+  },
+
+  resetPassword: async (email, password) => {
+    const response = await api.post('/auth/reset-password', { email, password });
+    return response.data;
+  },
+
 };
 
 // Admin API endpoints

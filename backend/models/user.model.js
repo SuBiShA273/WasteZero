@@ -41,6 +41,13 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: '',
     maxLength: 400,
+  },
+  otp: { 
+    type: String 
+  }, // store OTP temporarily
+
+  otpExpires: {
+    type: Date,
   }
 })
 

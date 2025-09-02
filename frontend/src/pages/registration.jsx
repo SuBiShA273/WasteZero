@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { authAPI } from '../services/api';
 
+
 const EyeIcon = ({ onClick }) => (
   <svg onClick={onClick} className="w-5 h-5 text-gray-400 cursor-pointer hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
 );
@@ -114,19 +115,19 @@ export default function App() {
               <div className="bg-white bg-opacity-20 p-4 rounded-lg backdrop-blur-sm">
                 <img src="./calendar.png" alt="calender" className='w-[48px] h-[44px]' />
                 <h3 className="font-bold text-black">Schedule Pickups</h3>
-                <p className="text-sm text-gray-600">Easily arrange waste collection.</p>
+                <p className="text-sm text-black">Schedule your waste collection with ease.</p>
               </div>
               {/* Feature Card 2 */}
               <div className="bg-white bg-opacity-20 p-4 rounded-lg backdrop-blur-sm">
                 <img src="./search.png" alt="search" className='w-[48px] h-[44px]' />
                 <h3 className="font-bold text-black">Track Impact</h3>
-                <p className="text-sm text-gray-600">Monitor your environmental contribution.</p>
+                <p className="text-sm text-black">Measure how you’re helping the planet.</p>
               </div>
               {/* Feature Card 3 */}
               <div className="bg-white bg-opacity-20 p-4 rounded-lg backdrop-blur-sm">
                 <img src="./hands.png" alt="hands" className='w-[48px] h-[44px]' />
                 <h3 className="font-bold text-black">Volunteer</h3>
-                <p className="text-sm text-gray-600">Join recycling initiatives.</p>
+                <p className="text-sm text-black">Together, let’s power the recycling movement.</p>
               </div>
             </div>
           </div>
