@@ -35,7 +35,11 @@ const register = async (req, res) => {
 
     const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN });
     res.cookie("token", token, { httpOnly: true });
-    return res.status(201).json({ success: true, user: newUser });
+    return res.status(201).json({ 
+      success: true, 
+      user: newUser,
+      token: token 
+    });
   }
   catch (error) {
     console.error('Error in controller: ', error);
@@ -65,7 +69,11 @@ const login = async (req, res) => {
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN });
     res.cookie("token", token, { httpOnly: true });
 
-    return res.status(200).json({ success: true, user: user });
+    return res.status(200).json({ 
+      success: true, 
+      user: user,
+      token: token 
+    });
   }
   catch (error) {
     console.error('Error in controller: ', error);
