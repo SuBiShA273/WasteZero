@@ -1,13 +1,13 @@
 import React from 'react';
-import Header from '../components/Header.jsx';
-import Hero from '../components/Hero.jsx';
-import Stats from '../components/Stats.jsx';
-import Services from '../components/Services.jsx';
-import Mission from '../components/Mission.jsx';
-import Pickup from '../components/Pickup.jsx';
-import Footer from '../components/Footer.jsx';
+import Header from '../components/Header';
+import Hero from '../components/Hero';
+import Stats from '../components/Stats';
+import Services from '../components/Services';
+import Mission from '../components/Mission';
+import Pickup from '../components/Pickup';
+import Footer from '../components/Footer';
 
-const Homepage = () => {
+const HomePage = () => {
   return (
     <div className="homepage">
       <Header />
@@ -21,4 +21,4 @@ const Homepage = () => {
   );
 };
 
-export default Homepage;
+export default HomePage;
