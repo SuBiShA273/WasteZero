@@ -19,6 +19,27 @@ body {
   padding: 0 15px;
 }
 
+/* Hide default browser password reveal buttons */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button {
+  display: none !important;
+}
+
+/* For Chrome, Safari, Edge */
+input[type="password"]::-webkit-outer-spin-button,
+input[type="password"]::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* Additional styling for password inputs */
+.password-input {
+  background-image: none !important;
+}
+
 /* Header Styles */
 .header {
   background-color: #fff;

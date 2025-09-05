@@ -2,6 +2,7 @@ const express = require('express');
 const { login, register, logout, verifyRegistrationOtp } = require('../controllers/auth.controller');
 const { sendOtp, verifyOtp, resetPassword } =  require ("../controllers/reset.controller.js");
 
+
 const router = express.Router();
 
 // Registration & Login flow

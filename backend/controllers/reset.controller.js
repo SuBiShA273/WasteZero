@@ -102,8 +102,8 @@ const resetPassword = async (req, res) => {
 
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    const hashed = await bcrypt.hash(password, 10);
-    user.password = hashed;
+    // Set the password directly - let the user model's pre-save middleware handle hashing
+    user.password = password;
     user.otp = undefined;
     user.otpExpires = undefined;
     await user.save();
