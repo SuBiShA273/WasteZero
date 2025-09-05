@@ -142,15 +142,18 @@ function Forgot_Password() {
       setError("");
       setIsLoading(true);
       await authAPI.resetPassword(email, password); // 🔗 backend
-
-      alert(" Password reset successful!");
+      
+      toast.success("Password reset successful! Redirecting to login...");
+      
       // ✅ Redirect user to login page
-      navigate("/login");
-      setStep("email");
-      setEmail("");
-      setOtp(["", "", "", ""]);
-      setPassword("");
-      setConfirmPassword("");
+      setTimeout(() => {
+        navigate("/login");
+        setStep("email");
+        setEmail("");
+        setOtp(["", "", "", ""]);
+        setPassword("");
+        setConfirmPassword("");
+      }, 2000);
     } catch (err) {
       const errorMessage = err.response?.data?.message || "Failed to reset password";
       setError(errorMessage);
