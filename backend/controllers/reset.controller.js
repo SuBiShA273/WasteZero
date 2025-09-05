@@ -1,5 +1,4 @@
 // controllers/reset.controller.js
-const bcrypt = require("bcryptjs");
 const nodemailer = require("nodemailer");
 const User = require('../models/user.model');
 const dotenv = require('dotenv')
@@ -102,8 +101,7 @@ const resetPassword = async (req, res) => {
 
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    const hashed = await bcrypt.hash(password, 10);
-    user.password = hashed;
+    user.password = password;
     user.otp = undefined;
     user.otpExpires = undefined;
     await user.save();
