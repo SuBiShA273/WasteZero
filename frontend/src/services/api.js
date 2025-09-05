@@ -24,6 +24,12 @@ export const authAPI = {
     return response.data;
   },
 
+  verifyUser: async (data) => {
+    const response = await api.post('/auth/verify-user', data);
+    return response.data;
+  },  
+  
+
   // 🔹 Forgot Password Flow
   sendOtp: async (email) => {
   const response = await api.post('/auth/send-otp', { email });
