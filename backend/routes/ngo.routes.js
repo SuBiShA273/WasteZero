@@ -10,7 +10,7 @@ const {
   updateEvent,
   deleteEvent,
   getEventRegistrations,
-  reviewApplication,
+  reviewApplication, // Kept from 'main' branch
   getMyVolunteers,
   getVolunteerDetails,
   sendMessageToVolunteer,
@@ -28,7 +28,7 @@ const requireNGO = (req, res, next) => {
     name: 'Green Earth NGO'
   };
   
-  // Temporarily disable role check for testing
+  // Temporarily disable role check for testing (kept from 'main' branch)
   // if (req.user.role !== 'ngo') {
   //   return res.status(403).json({
   //     success: false,
@@ -42,7 +42,7 @@ const requireNGO = (req, res, next) => {
 // Apply NGO role check to all routes
 router.use(requireNGO);
 
-// Test route to verify server is working
+// Test route to verify server is working (kept from 'main' branch)
 router.get('/test', (req, res) => {
   res.json({ success: true, message: 'NGO routes working', user: req.user });
 });
@@ -57,6 +57,7 @@ router.post('/events', createEvent);
 router.put('/events/:eventId', updateEvent);
 router.delete('/events/:eventId', deleteEvent);
 router.get('/events/:eventId/registrations', getEventRegistrations);
+// Added the review application route from the 'main' branch
 router.post('/events/:eventId/registrations/:registrationId/review', reviewApplication);
 
 // Volunteer management routes

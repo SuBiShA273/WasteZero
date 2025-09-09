@@ -1,4 +1,5 @@
 import axios from 'axios';
+
 const api = axios.create({
   baseURL: 'http://localhost:4000/api', // Updated to point to backend server
   withCredentials: true,
@@ -6,7 +7,6 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
-
 
 export const authAPI = {
   register: async (userData) => {
@@ -28,12 +28,11 @@ export const authAPI = {
     const response = await api.post('/auth/verify-user', data);
     return response.data;
   },  
-  
 
   // 🔹 Forgot Password Flow
   sendOtp: async (email) => {
-  const response = await api.post('/auth/send-otp', { email });
-  return response.data;
+    const response = await api.post('/auth/send-otp', { email });
+    return response.data;
   },
 
   verifyOtp: async (email, otp) => {
@@ -45,7 +44,6 @@ export const authAPI = {
     const response = await api.post('/auth/reset-password', { email, password });
     return response.data;
   },
-
 };
 
 // Admin API endpoints
@@ -139,6 +137,24 @@ export const adminAPI = {
     const response = await api.get(`/admin/reports/export?type=${reportType}&format=${format}`, {
       responseType: 'blob'
     });
+    return response.data;
+  },
+};
+
+// Message API endpoints
+export const messageAPI = {
+  fetchAllUsers: async () => {
+    const response = await api.get('/users'); 
+    return response.data;
+  },
+
+  fetchMessages: async (otherUserId) => {
+    const response = await api.get(`/messages/${otherUserId}`);
+    return response.data;
+  },
+
+  postMessage: async (receiverId, message) => {
+    const response = await api.post(`/messages/send/${receiverId}`, { message });
     return response.data;
   },
 };
@@ -269,6 +285,7 @@ export const volunteerAPI = {
   },
 };
 
+// --- Interceptors for Logging (from main branch) ---
 api.interceptors.request.use(
   (config) => {
     console.log('API Request:', config.method?.toUpperCase(), config.url);

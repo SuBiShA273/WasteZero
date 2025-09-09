@@ -12,6 +12,7 @@ import Navbar from './components/Navbar';
 import Sidebar from './components/Side';
 import Forgot_Password from './pages/Forgot_Password';
 import Homepage from './pages/Homepage';
+import MessagePage from './pages/MessagePage';
 
 function App() {
 
@@ -31,12 +32,15 @@ function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="message" element={<MessagePage />} />
+
           </Route>
 
           {/* Volunteer Routes */}
           <Route path="/volunteer" element={<VolunteerLayout />}>
             <Route index element={<VolunteerDashboard />} />
             <Route path="dashboard" element={<VolunteerDashboard />} />
+            <Route path="message" element={<MessagePage />} />
           </Route>
 
           {/* NGO Routes */}
