@@ -1,15 +1,13 @@
-
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
-import { 
-  LayoutDashboard, 
-  Leaf, 
-  Calendar, 
-  MessageCircle, 
-  User, 
+import {
+  LayoutDashboard,
+  Leaf,
+  Calendar,
+  MessageCircle,
+  User,
   Settings,
   LogOut,
   HelpCircle
@@ -22,13 +20,13 @@ const Side = () => {
     // Clear localStorage
     localStorage.removeItem('user');
     localStorage.removeItem('token');
-    
+
     // Show success message
     toast.success('Logged out successfully!');
-    
+
     // Redirect to login page and replace current history entry
     navigate('/login', { replace: true });
-    
+
     // Clear browser history to prevent back navigation to protected routes
     window.history.replaceState(null, '', '/login');
   };
@@ -52,7 +50,7 @@ const Side = () => {
 
       {/* Spacer for navbar */}
       <div className="h-16 bg-[#344e41]"></div>
-      
+
       {/* Navigation Menu */}
       <nav className="p-4 flex-1 overflow-y-auto">
         <ul className="space-y-2">
@@ -63,18 +61,17 @@ const Side = () => {
 
             // Check if the current URL matches the link's path.
             // Also handles the index route (e.g., /volunteer showing Dashboard as active).
-            const isActive = location.pathname === fullPath || 
-                             (item.path === 'dashboard' && location.pathname === `/${basePath}`);
-            
+            const isActive = location.pathname === fullPath ||
+              (item.path === 'dashboard' && location.pathname === `/${basePath}`);
+
             return (
               <li key={index}>
                 <Link
                   to={fullPath} // Use the dynamically created full path
-                  className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 group cursor-pointer ${
-                    isActive
+                  className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 group cursor-pointer ${isActive
                       ? 'bg-[#588157] text-white shadow-md'
                       : 'text-[#dad7cd] hover:bg-[#588157] hover:text-white'
-                  }`}
+                    }`}
                 >
                   <IconComponent className="w-5 h-5" />
                   <span className="font-medium">{item.label}</span>
@@ -86,15 +83,15 @@ const Side = () => {
       </nav>
 
       <div className="p-4">
-        <button className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white bg-red-500 hover:bg-red-600 transition-all duration-200 group cursor-pointer">
+        {/* <button className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white bg-red-500 hover:bg-red-600 transition-all duration-200 group cursor-pointer"> */}
 
-        <button 
-          onClick={handleLogout}
-          className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white bg-red-500 hover:bg-red-600 transition-all duration-200 group cursor-pointer"
-        >
-          <LogOut className="w-5 h-5" />
-          <span className="font-medium">Logout</span>
-        </button>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white bg-red-500 hover:bg-red-600 transition-all duration-200 group cursor-pointer"
+          >
+            <LogOut className="w-5 h-5" />
+            <span className="font-medium">Logout</span>
+          </button>
       </div>
     </aside>
   );
