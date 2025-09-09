@@ -1,7 +1,10 @@
 import React from 'react';
 import { FaArrowRight } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
 
 const Hero = () => {
+  const navigate = useNavigate();
+  
   const heroStyle = {
     background: `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('/hero.jpg')`, // Dark overlay added
     backgroundSize: 'cover', // Ensures image covers entire section
@@ -49,6 +52,7 @@ const Hero = () => {
         </h1>
         <button
           style={buttonStyle}
+          onClick={() => navigate('/register')}
           onMouseEnter={(e) => {
             e.target.style.backgroundColor = '#588b58';
             e.target.style.transform = 'translateY(-2px)';

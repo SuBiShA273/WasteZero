@@ -1,5 +1,9 @@
+
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import React from 'react'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import { 
   LayoutDashboard, 
   Leaf, 
@@ -12,7 +16,22 @@ import {
 } from 'lucide-react';
 
 const Side = () => {
-  // Define menu items with relative paths (without the /admin or /volunteer prefix)
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // Clear localStorage
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+    
+    // Show success message
+    toast.success('Logged out successfully!');
+    
+    // Redirect to login page and replace current history entry
+    navigate('/login', { replace: true });
+    
+    // Clear browser history to prevent back navigation to protected routes
+    window.history.replaceState(null, '', '/login');
+  };
   const menuItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: 'dashboard' },
     { icon: Leaf, label: 'Eco Opportunities', path: 'eco-opportunities' },
@@ -28,8 +47,13 @@ const Side = () => {
   const basePath = location.pathname.split('/')[1];
 
   return (
-    <aside className="hidden lg:flex fixed left-0 top-16 w-64 h-[calc(100vh-4rem)] bg-[#344e41] border-r border-[#588157] shadow-lg flex-col">
+    <aside className="hidden lg:flex fixed left-0 top-0 w-64 h-screen bg-[#344e41] border-r border-[#588157] shadow-lg flex-col z-30">
 
+
+      {/* Spacer for navbar */}
+      <div className="h-16 bg-[#344e41]"></div>
+      
+      {/* Navigation Menu */}
       <nav className="p-4 flex-1 overflow-y-auto">
         <ul className="space-y-2">
           {menuItems.map((item, index) => {
@@ -63,6 +87,11 @@ const Side = () => {
 
       <div className="p-4">
         <button className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white bg-red-500 hover:bg-red-600 transition-all duration-200 group cursor-pointer">
+
+        <button 
+          onClick={handleLogout}
+          className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-white bg-red-500 hover:bg-red-600 transition-all duration-200 group cursor-pointer"
+        >
           <LogOut className="w-5 h-5" />
           <span className="font-medium">Logout</span>
         </button>

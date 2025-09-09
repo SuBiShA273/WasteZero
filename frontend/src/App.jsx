@@ -1,10 +1,12 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
-import { useState } from 'react'
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import './App.css'
 import AuthPage from './pages/AuthPage'
 import AdminDashboard from './pages/AdminDashboard'
 import VolunteerDashboard from './pages/VolunteerDashboard'
+import NGODashboard from './pages/NGODashboard'
 import AppFooter from './components/AppFooter';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Side';
@@ -23,6 +25,7 @@ function App() {
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/login" element={<AuthPage />} />
           <Route path="/register" element={<AuthPage />} />
+          <Route path="/forgot-password" element={<Forgot_Password />} />
           <Route path="/otp" element={<Forgot_Password />} />
 
           {/* Admin Routes */}
@@ -40,9 +43,26 @@ function App() {
             <Route path="message" element={<MessagePage />} />
           </Route>
 
+          {/* NGO Routes */}
+          <Route path="/ngo" element={<NGOLayout />}>
+            <Route index element={<NGODashboard />} />
+            <Route path="dashboard" element={<NGODashboard />} />
+          </Route>
+
           {/* Catch all route - redirect to home */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <ToastContainer 
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+        />
       </div>
     </Router>
   )
@@ -51,24 +71,39 @@ function App() {
 // Admin Layout Component with Navbar and Sidebar
 const AdminLayout = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pt-16">
       <Navbar />
       <Sidebar />
       {/* Main content area with left margin to account for sidebar on desktop only */}
-      <div className="lg:ml-64 pt-16">
+      <div className="lg:ml-64">
         <Outlet />
         <AppFooter />
       </div>
     </div>
   )
 }
+
 const VolunteerLayout = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 pt-16">
       <Navbar />
       <Sidebar />
       {/* Main content area with left margin to account for sidebar on desktop only */}
-      <div className="lg:ml-64 pt-16">
+      <div className="lg:ml-64">
+        <Outlet />
+        <AppFooter />
+      </div>
+    </div>
+  )
+}
+
+const NGOLayout = () => {
+  return (
+    <div className="min-h-screen bg-gray-50 pt-16">
+      <Navbar />
+      <Sidebar />
+      {/* Main content area with left margin to account for sidebar on desktop only */}
+      <div className="lg:ml-64">
         <Outlet />
         <AppFooter />
       </div>
