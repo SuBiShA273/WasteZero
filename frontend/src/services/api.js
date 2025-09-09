@@ -143,6 +143,24 @@ export const adminAPI = {
   },
 };
 
+// Grouped API calls for messaging functionality
+export const messageAPI = {
+  fetchAllUsers: async () => {
+    const response = await api.get('/users'); 
+    return response.data;
+  },
+
+  fetchMessages: async (otherUserId) => {
+    const response = await api.get(`/messages/${otherUserId}`);
+    return response.data;
+  },
+
+  postMessage: async (receiverId, message) => {
+    const response = await api.post(`/messages/send/${receiverId}`, { message });
+    return response.data;
+  },
+};
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
