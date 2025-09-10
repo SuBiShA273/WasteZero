@@ -204,7 +204,7 @@ export default function MessagePage() {
                     <>
                         <div className="flex items-center p-3 border-b border-slate-200 bg-white shadow-sm">
                             <div className="w-10 h-10 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center mr-3 font-semibold text-lg">
-                               {selectedUser.name.charAt(0).toUpperCase()}
+                              {selectedUser.name.charAt(0).toUpperCase()}
                             </div>
                             <h3 className="font-semibold text-slate-900 text-lg">{selectedUser.name}</h3>
                         </div>

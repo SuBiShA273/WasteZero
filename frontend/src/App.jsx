@@ -7,6 +7,7 @@ import AuthPage from './pages/AuthPage'
 import AdminDashboard from './pages/AdminDashboard'
 import VolunteerDashboard from './pages/VolunteerDashboard'
 import NGODashboard from './pages/NGODashboard'
+import NotificationsPage from './pages/NotificationsPage'
 import AppFooter from './components/AppFooter';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Side';
@@ -33,7 +34,7 @@ function App() {
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="message" element={<MessagePage />} />
-
+            <Route path="notifications" element={<NotificationsPage />} />
           </Route>
 
           {/* Volunteer Routes */}
@@ -41,12 +42,14 @@ function App() {
             <Route index element={<VolunteerDashboard />} />
             <Route path="dashboard" element={<VolunteerDashboard />} />
             <Route path="message" element={<MessagePage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
           </Route>
 
           {/* NGO Routes */}
           <Route path="/ngo" element={<NGOLayout />}>
             <Route index element={<NGODashboard />} />
             <Route path="dashboard" element={<NGODashboard />} />
+            <Route path="notifications" element={<NotificationsPage />} />
           </Route>
 
           {/* Catch all route - redirect to home */}
