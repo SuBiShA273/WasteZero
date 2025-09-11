@@ -123,7 +123,7 @@ const getMyEvents = async (req, res) => {
 const createEvent = async (req, res) => {
   try {
     console.log('Creating event with data:', req.body); // Debug log
-    const { title, description, location, date, capacity, category, duration, requiredSkills, applicationDeadline } = req.body;
+    const { title, description, location, date, capacity, category, duration, requiredSkills, applicationDeadline, image } = req.body;
     const ngoId = req.user.id;
 
     // Validation - Fixed to match frontend fields
@@ -156,10 +156,11 @@ const createEvent = async (req, res) => {
       location: location.trim(),
       date: new Date(date),
       capacity: parseInt(capacity),
-      category: category || 'Environmental',
+      category: category || 'environmental',
       duration: duration || '4 hours', // Default duration if not provided
       requiredSkills: requiredSkills || [],
       applicationDeadline: applicationDeadline ? new Date(applicationDeadline) : null,
+      image: image || null, // Store base64 image data
       createdBy: ngoId,
       registeredCount: 0,
       status: 'active'

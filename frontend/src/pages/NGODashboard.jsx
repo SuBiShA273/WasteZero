@@ -21,12 +21,17 @@ import {
   Activity,
   BarChart3,
   CheckCircle,
-  XCircle
+  XCircle,
+  Trash2,
+  Upload,
+  Image,
+  FileText,
+  AlertCircle
 } from 'lucide-react'
 import { ngoAPI } from '../services/api'
 import { toast } from 'react-toastify'
 
-// Extracted CreateEventModal component to prevent re-renders
+// Modern CreateEventModal component with enhanced UI
 const CreateEventModal = memo(({ 
   showModal, 
   setShowModal, 
@@ -36,13 +41,329 @@ const CreateEventModal = memo(({
   loading 
 }) => {
   if (!showModal) return null;
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        toast.error('Image size should be less than 5MB');
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        handleNewEventChange('imagePreview', e.target.result);
+        handleNewEventChange('image', file);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    handleNewEventChange('image', null);
+    handleNewEventChange('imagePreview', null);
+  };
+
+  const handleSkillToggle = (skill) => {
+    const currentSkills = newEvent.requiredSkills || [];
+    const updatedSkills = currentSkills.includes(skill)
+      ? currentSkills.filter(s => s !== skill)
+      : [...currentSkills, skill];
+    handleNewEventChange('requiredSkills', updatedSkills);
+  };
+
+  const availableSkills = [
+    'Environmental Conservation',
+    'Community Organizing',
+    'Event Management',
+    'Public Speaking',
+    'Social Media',
+    'Photography',
+    'First Aid',
+    'Teaching',
+    'Fundraising',
+    'Technical Skills'
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+        {/* Header */}
+        <div className="sticky top-0 bg-white border-b border-gray-100 p-6 rounded-t-3xl">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="text-2xl font-bold text-gray-900">Create New Event</h3>
+              <p className="text-gray-500 mt-1">Organize impactful community events</p>
+            </div>
+            <button
+              onClick={() => setShowModal(false)}
+              className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+            >
+              <X className="w-6 h-6 text-gray-500" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {/* Image Upload Section */}
+          <div className="mb-8">
+            <label className="block text-sm font-semibold text-gray-800 mb-3">
+              Event Banner Image
+            </label>
+            {!newEvent.imagePreview ? (
+              <div className="border-2 border-dashed border-gray-300 rounded-2xl p-8 text-center hover:border-blue-400 transition-colors">
+                <div className="flex flex-col items-center">
+                  <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4">
+                    <Upload className="w-8 h-8 text-blue-600" />
+                  </div>
+                  <h4 className="text-lg font-semibold text-gray-700 mb-2">Upload Event Image</h4>
+                  <p className="text-gray-500 mb-4">Drag and drop or click to browse</p>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    id="image-upload"
+                  />
+                  <label
+                    htmlFor="image-upload"
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl cursor-pointer transition-colors font-medium"
+                  >
+                    Choose Image
+                  </label>
+                  <p className="text-xs text-gray-400 mt-2">PNG, JPG up to 5MB</p>
+                </div>
+              </div>
+            ) : (
+              <div className="relative rounded-2xl overflow-hidden">
+                <img
+                  src={newEvent.imagePreview}
+                  alt="Event preview"
+                  className="w-full h-48 object-cover"
+                />
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={removeImage}
+                    className="bg-red-600 hover:bg-red-700 text-white p-3 rounded-full transition-colors"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Form Fields */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column */}
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-2">
+                  Event Title *
+                </label>
+                <input
+                  type="text"
+                  value={newEvent.title}
+                  onChange={(e) => handleNewEventChange('title', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                  placeholder="Enter an engaging event title"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-2">
+                  Location *
+                </label>
+                <input
+                  type="text"
+                  value={newEvent.location}
+                  onChange={(e) => handleNewEventChange('location', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                  placeholder="Event venue or address"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
+                    Event Date *
+                  </label>
+                  <input
+                    type="date"
+                    value={newEvent.date}
+                    onChange={(e) => handleNewEventChange('date', e.target.value)}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    min={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
+                    Duration
+                  </label>
+                  <input
+                    type="text"
+                    value={newEvent.duration}
+                    onChange={(e) => handleNewEventChange('duration', e.target.value)}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="e.g., 4 hours"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
+                    Capacity *
+                  </label>
+                  <input
+                    type="number"
+                    value={newEvent.capacity}
+                    onChange={(e) => handleNewEventChange('capacity', e.target.value)}
+                    min="1"
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="Max participants"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-800 mb-2">
+                    Category
+                  </label>
+                  <select
+                    value={newEvent.category}
+                    onChange={(e) => handleNewEventChange('category', e.target.value)}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                  >
+                    <option value="environmental">Environmental</option>
+                    <option value="social">Social</option>
+                    <option value="education">Education</option>
+                    <option value="health">Health</option>
+                    <option value="community">Community</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-2">
+                  Application Deadline
+                </label>
+                <input
+                  type="date"
+                  value={newEvent.applicationDeadline}
+                  onChange={(e) => handleNewEventChange('applicationDeadline', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+            </div>
+
+            {/* Right Column */}
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-2">
+                  Description *
+                </label>
+                <textarea
+                  value={newEvent.description}
+                  onChange={(e) => handleNewEventChange('description', e.target.value)}
+                  rows={4}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none"
+                  placeholder="Describe your event, its goals, and what volunteers will do..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-3">
+                  Required Skills
+                </label>
+                <div className="bg-gray-50 rounded-xl p-4 max-h-40 overflow-y-auto">
+                  <div className="grid grid-cols-2 gap-2">
+                    {availableSkills.map((skill) => (
+                      <label
+                        key={skill}
+                        className="flex items-center space-x-2 cursor-pointer p-2 rounded-lg hover:bg-white transition-colors"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={newEvent.requiredSkills?.includes(skill) || false}
+                          onChange={() => handleSkillToggle(skill)}
+                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">{skill}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Tips Section */}
+              <div className="bg-blue-50 rounded-xl p-4">
+                <div className="flex items-start space-x-3">
+                  <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
+                  <div>
+                    <h4 className="font-semibold text-blue-900 mb-1">Tips for Success</h4>
+                    <ul className="text-sm text-blue-800 space-y-1">
+                      <li>• Use clear, action-oriented titles</li>
+                      <li>• Include specific location details</li>
+                      <li>• Add an engaging banner image</li>
+                      <li>• Specify required skills honestly</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div className="flex justify-end space-x-4 mt-8 pt-6 border-t border-gray-100">
+            <button
+              onClick={() => setShowModal(false)}
+              className="px-6 py-3 text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200 transition-colors font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleCreateEvent}
+              disabled={loading}
+              className="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 transition-all font-medium shadow-lg flex items-center space-x-2"
+            >
+              {loading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>Creating...</span>
+                </>
+              ) : (
+                <>
+                  <Calendar className="w-4 h-4" />
+                  <span>Create Event</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+CreateEventModal.displayName = 'CreateEventModal';
+
+// Extracted EditEventModal component
+const EditEventModal = memo(({ 
+  showModal, 
+  setShowModal, 
+  editEvent, 
+  handleEditEventChange, 
+  handleUpdateEvent, 
+  loading 
+}) => {
+  if (!showModal) return null; return null;
   
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-2xl max-w-md w-full max-h-90vh overflow-y-auto">
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-semibold text-gray-800">Create New Event</h3>
+            <h3 className="text-xl font-semibold text-gray-800">Edit Event</h3>
             <button
               onClick={() => setShowModal(false)}
               className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -58,8 +379,8 @@ const CreateEventModal = memo(({
               </label>
               <input
                 type="text"
-                value={newEvent.title}
-                onChange={(e) => handleNewEventChange('title', e.target.value)}
+                value={editEvent.title}
+                onChange={(e) => handleEditEventChange('title', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Enter event title"
                 autoComplete="off"
@@ -71,8 +392,8 @@ const CreateEventModal = memo(({
                 Description *
               </label>
               <textarea
-                value={newEvent.description}
-                onChange={(e) => handleNewEventChange('description', e.target.value)}
+                value={editEvent.description}
+                onChange={(e) => handleEditEventChange('description', e.target.value)}
                 rows={3}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Describe the event"
@@ -85,8 +406,8 @@ const CreateEventModal = memo(({
               </label>
               <input
                 type="text"
-                value={newEvent.location}
-                onChange={(e) => handleNewEventChange('location', e.target.value)}
+                value={editEvent.location}
+                onChange={(e) => handleEditEventChange('location', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Event location"
                 autoComplete="off"
@@ -99,8 +420,8 @@ const CreateEventModal = memo(({
               </label>
               <input
                 type="date"
-                value={newEvent.date}
-                onChange={(e) => handleNewEventChange('date', e.target.value)}
+                value={editEvent.date}
+                onChange={(e) => handleEditEventChange('date', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 min={new Date().toISOString().split('T')[0]}
               />
@@ -112,8 +433,8 @@ const CreateEventModal = memo(({
               </label>
               <input
                 type="number"
-                value={newEvent.capacity}
-                onChange={(e) => handleNewEventChange('capacity', e.target.value)}
+                value={editEvent.capacity}
+                onChange={(e) => handleEditEventChange('capacity', e.target.value)}
                 min="1"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Maximum participants"
@@ -125,8 +446,8 @@ const CreateEventModal = memo(({
                 Category
               </label>
               <select
-                value={newEvent.category}
-                onChange={(e) => handleNewEventChange('category', e.target.value)}
+                value={editEvent.category}
+                onChange={(e) => handleEditEventChange('category', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               >
                 <option value="environmental">Environmental</option>
@@ -146,11 +467,11 @@ const CreateEventModal = memo(({
               Cancel
             </button>
             <button
-              onClick={handleCreateEvent}
+              onClick={handleUpdateEvent}
               disabled={loading}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
-              {loading ? 'Creating...' : 'Create Event'}
+              {loading ? 'Updating...' : 'Update Event'}
             </button>
           </div>
         </div>
@@ -159,7 +480,7 @@ const CreateEventModal = memo(({
   );
 });
 
-CreateEventModal.displayName = 'CreateEventModal';
+EditEventModal.displayName = 'EditEventModal';
 
 const NGODashboard = () => {
   const [loading, setLoading] = useState(false)
@@ -226,12 +547,42 @@ const NGODashboard = () => {
     location: '',
     date: '',
     capacity: '',
-    category: 'environmental'
+    category: 'environmental',
+    image: null,
+    imagePreview: null,
+    duration: '',
+    requiredSkills: [],
+    applicationDeadline: ''
+  })
+
+  // Edit Event State
+  const [showEditEventModal, setShowEditEventModal] = useState(false)
+  const [editingEvent, setEditingEvent] = useState(null)
+  const [editEvent, setEditEvent] = useState({
+    title: '',
+    description: '',
+    location: '',
+    date: '',
+    capacity: '',
+    category: 'environmental',
+    image: null,
+    imagePreview: null,
+    duration: '',
+    requiredSkills: [],
+    applicationDeadline: ''
   })
 
   // Handle input changes for new event
   const handleNewEventChange = useCallback((field, value) => {
     setNewEvent(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  }, []);
+
+  // Handle input changes for edit event
+  const handleEditEventChange = useCallback((field, value) => {
+    setEditEvent(prev => ({
       ...prev,
       [field]: value
     }));
@@ -410,7 +761,12 @@ const NGODashboard = () => {
         location: '',
         date: '',
         capacity: '',
-        category: 'environmental'
+        category: 'environmental',
+        image: null,
+        imagePreview: null,
+        duration: '',
+        requiredSkills: [],
+        applicationDeadline: ''
       })
       setShowCreateEventModal(false)
       toast.success('Event created successfully!')
@@ -418,6 +774,87 @@ const NGODashboard = () => {
     } catch (error) {
       console.error('Error creating event:', error);
       toast.error(error.response?.data?.message || 'Failed to create event');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle edit event
+  const handleEditEvent = (event) => {
+    setEditingEvent(event);
+    setEditEvent({
+      title: event.title,
+      description: event.description,
+      location: event.location,
+      date: event.date,
+      capacity: event.capacity.toString(),
+      category: event.category || 'environmental',
+      image: null,
+      imagePreview: event.imageUrl || null,
+      duration: event.duration || '',
+      requiredSkills: event.requiredSkills || [],
+      applicationDeadline: event.applicationDeadline || ''
+    });
+    setShowEditEventModal(true);
+  };
+
+  // Handle update event
+  const handleUpdateEvent = async () => {
+    if (!editEvent.title || !editEvent.description || !editEvent.location || 
+        !editEvent.date || !editEvent.capacity) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+
+    try {
+      setLoading(true)
+      const eventData = {
+        ...editEvent,
+        capacity: parseInt(editEvent.capacity)
+      };
+      
+      await ngoAPI.updateEvent(editingEvent._id || editingEvent.id, eventData);
+      
+      setShowEditEventModal(false);
+      setEditingEvent(null);
+      setEditEvent({
+        title: '',
+        description: '',
+        location: '',
+        date: '',
+        capacity: '',
+        category: 'environmental',
+        image: null,
+        imagePreview: null,
+        duration: '',
+        requiredSkills: [],
+        applicationDeadline: ''
+      });
+      
+      toast.success('Event updated successfully!');
+      loadDashboardData(); // Refresh data
+    } catch (error) {
+      console.error('Error updating event:', error);
+      toast.error(error.response?.data?.message || 'Failed to update event');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle delete event
+  const handleDeleteEvent = async (event) => {
+    if (!window.confirm(`Are you sure you want to delete "${event.title}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await ngoAPI.deleteEvent(event._id || event.id);
+      toast.success('Event deleted successfully!');
+      loadDashboardData(); // Refresh data
+    } catch (error) {
+      console.error('Error deleting event:', error);
+      toast.error(error.response?.data?.message || 'Failed to delete event');
     } finally {
       setLoading(false);
     }
@@ -590,6 +1027,20 @@ const NGODashboard = () => {
               </div>
               <div className="flex gap-2">
                 <button
+                  onClick={() => handleEditEvent(event)}
+                  className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"
+                  title="Edit Event"
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDeleteEvent(event)}
+                  className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
+                  title="Delete Event"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+                <button
                   onClick={() => updateEventStatus(event.id, event.status === 'active' ? 'inactive' : 'active')}
                   className={`p-2 rounded-lg ${
                     event.status === 'active' 
@@ -598,10 +1049,10 @@ const NGODashboard = () => {
                   }`}
                   title={event.status === 'active' ? 'Deactivate Event' : 'Activate Event'}
                 >
-                  {event.status === 'active' ? <X className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                  {event.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
                 </button>
                 <button
-                  className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg"
+                  className="p-2 text-gray-600 hover:bg-gray-50 rounded-lg"
                   title="View Details"
                 >
                   <Eye className="w-4 h-4" />
@@ -775,6 +1226,15 @@ const NGODashboard = () => {
         newEvent={newEvent}
         handleNewEventChange={handleNewEventChange}
         handleCreateEvent={handleCreateEvent}
+        loading={loading}
+      />
+      
+      <EditEventModal 
+        showModal={showEditEventModal}
+        setShowModal={setShowEditEventModal}
+        editEvent={editEvent}
+        handleEditEventChange={handleEditEventChange}
+        handleUpdateEvent={handleUpdateEvent}
         loading={loading}
       />
     </div>

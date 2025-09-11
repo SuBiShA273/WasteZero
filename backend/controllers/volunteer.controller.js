@@ -122,10 +122,10 @@ const applyForOpportunity = async (req, res) => {
       });
     }
 
-    // Check if user already applied
+    // Check if user already applied for THIS SPECIFIC opportunity
     const existingApplication = await Application.findOne({
-      opportunityId,
-      volunteerId
+      opportunityId: opportunityId,
+      volunteerId: volunteerId
     });
 
     if (existingApplication) {
