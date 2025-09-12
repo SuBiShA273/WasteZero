@@ -24,8 +24,9 @@ app.use(cors({
   credentials: true 
 }));
 // Increase payload size limit for image uploads
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Allow larger payloads for base64 images, though client-side compression is recommended
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.use(cookieParser());
 
 // --- Merged Routes from both branches ---
@@ -41,6 +42,17 @@ app.use("/api/messages", messageRoutes);
 app.use("/api/users", userRoutes);
 app.use('/api/ngo', ngoRoute);
 app.use('/api/volunteer', volunteerRoute);
+
+// Graceful handling for body too large
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      message: 'Uploaded image is too large. Please choose a smaller image (recommended < 3MB) or use a lower resolution.'
+    });
+  }
+  next(err);
+});
 
 // --- Merged Server Listening Logic ---
 // Use the 'server' from socket.js to listen, which allows Socket.IO to work

@@ -14,6 +14,7 @@ import Sidebar from './components/Side';
 import Forgot_Password from './pages/Forgot_Password';
 import Homepage from './pages/Homepage';
 import MessagePage from './pages/MessagePage';
+import MyProfile from './pages/MyProfile';
 
 function App() {
 
@@ -30,11 +31,13 @@ function App() {
           <Route path="/otp" element={<Forgot_Password />} />
 
           {/* Admin Routes */}
+
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="message" element={<MessagePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<MyProfile />} />
           </Route>
 
           {/* Volunteer Routes */}
@@ -43,6 +46,7 @@ function App() {
             <Route path="dashboard" element={<VolunteerDashboard />} />
             <Route path="message" element={<MessagePage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<MyProfile />} />
           </Route>
 
           {/* NGO Routes */}
@@ -50,6 +54,7 @@ function App() {
             <Route index element={<NGODashboard />} />
             <Route path="dashboard" element={<NGODashboard />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="profile" element={<MyProfile />} />
           </Route>
 
           {/* Catch all route - redirect to home */}
