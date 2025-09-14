@@ -10,6 +10,7 @@ const MyProfile = () => {
   const [opportunities, setOpportunities] = useState([]);
   const [visibleCount, setVisibleCount] = useState(4);
   const [selectedOpportunity, setSelectedOpportunity] = useState(null);
+  const [enlargedImage, setEnlargedImage] = useState(null);
   // Editable field states (start empty so inputs show placeholders)
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,9 +67,17 @@ const MyProfile = () => {
           setOriginalSkills(Array.isArray(profileData.skills) ? profileData.skills : []);
           if (profileData.profileImage) setProfileImage(profileData.profileImage);
         } catch (err) { /* fallback handled below */ }
-        const res = await volunteerAPI.getDashboardStats();
-  const apps = await volunteerAPI.getMyApplications();
-  setOpportunities(apps.data || []);
+        
+        // Fetch applications (My Opportunities)
+        try {
+          const apps = await volunteerAPI.getMyApplications();
+          console.log('My applications:', apps);
+          console.log('Sample application structure:', apps.data?.[0] || apps[0]);
+          setOpportunities(apps.data || apps || []);
+        } catch (err) {
+          console.error('Failed to fetch applications:', err);
+          setOpportunities([]);
+        }
       } catch (e) {
         const fallback = { name: 'John Doe', email: 'email@example.com' };
         setProfile(fallback);
@@ -311,23 +320,36 @@ const MyProfile = () => {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {opportunities.slice(0, visibleCount).map((opp, idx) => {
-              const category = opp.category || opp.categories?.[0] || 'General';
-              const date = opp.date || opp.createdAt || '23 August 2025';
+            {opportunities.slice(0, visibleCount).map((application, idx) => {
+              // Handle both application object and direct opportunity object
+              const opp = application.opportunityId || application.opportunity || application;
+              const category = opp.category || 'General';
+              const date = opp.date ? new Date(opp.date).toLocaleDateString() : 'Date not available';
               const imageUrl = getOpportunityImage(opp);
+              const applicationStatus = application.status || 'pending';
+              
               return (
                 <div
-                  key={idx}
+                  key={application._id || idx}
                   className="group border border-gray-200 rounded-lg bg-white hover:shadow-md transition-shadow overflow-hidden flex flex-col"
                 >
                   {/* Header image / placeholder */}
                   <div className={`h-40 relative flex items-center justify-center ${imageUrl ? '' : 'bg-emerald-100'}`}>
-                    {imageUrl && (
-                      <div
-                        className="absolute inset-0 bg-cover bg-center"
-                        style={{ backgroundImage: `url(${imageUrl})` }}
-                        aria-label="Opportunity image"
+                    {imageUrl ? (
+                      <img 
+                        src={imageUrl} 
+                        alt={opp.title || 'Opportunity'}
+                        className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                        onClick={() => setEnlargedImage(imageUrl)}
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.parentElement.classList.add('bg-emerald-100');
+                        }}
                       />
+                    ) : (
+                      <div className="text-center text-gray-500">
+                        <p className="text-sm">No Image</p>
+                      </div>
                     )}
                   </div>
                   {/* Body */}
@@ -337,14 +359,45 @@ const MyProfile = () => {
                       <div className="flex items-center gap-3 text-[11px] text-gray-500 mb-2">
                         <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-[10px] tracking-wide">{category}</span>
                         <span className="text-gray-400">{date}</span>
+                        <span className={`px-2 py-0.5 rounded text-[10px] tracking-wide ${
+                          applicationStatus === 'accepted' ? 'bg-green-100 text-green-600' :
+                          applicationStatus === 'rejected' ? 'bg-red-100 text-red-600' :
+                          'bg-yellow-100 text-yellow-600'
+                        }`}>
+                          {applicationStatus}
+                        </span>
                       </div>
                       <div className="text-xs text-gray-500 line-clamp-3 mb-3">{opp.description || 'Description not available.'}</div>
                     </div>
                     {/* Footer */}
                     <div className="flex items-center justify-between mt-auto pt-2">
-                      <div className="w-8 h-8 rounded-full bg-gray-200" />
+                      <div className="flex items-center space-x-2">
+                        {opp.createdBy?.profileImage ? (
+                          <img 
+                            src={opp.createdBy.profileImage} 
+                            alt={opp.createdBy.name || 'NGO'}
+                            className="w-8 h-8 rounded-full object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextElementSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div 
+                          className={`w-8 h-8 rounded-full bg-green-100 flex items-center justify-center ${opp.createdBy?.profileImage ? 'hidden' : ''}`}
+                        >
+                          <span className="text-green-600 text-xs font-semibold">
+                            {(opp.createdBy?.name || 'NGO').charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-xs font-medium text-gray-700">
+                            {opp.createdBy?.name || 'Unknown NGO'}
+                          </span>
+                        </div>
+                      </div>
                       <button
-                        onClick={() => setSelectedOpportunity(opp)}
+                        onClick={() => setSelectedOpportunity(application)}
                         className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-xs font-medium"
                       >
                         View More
@@ -387,35 +440,109 @@ const MyProfile = () => {
             </button>
             {/* Image area */}
             {(() => {
-              const modalImg = getOpportunityImage(selectedOpportunity);
+              const application = selectedOpportunity;
+              const opp = application.opportunityId || application.opportunity || application;
+              const modalImg = getOpportunityImage(opp);
               return (
                 <div className={`h-56 relative flex items-center justify-center ${modalImg ? '' : 'bg-emerald-100'}`}>
-                  {modalImg && (
-                    <div
-                      className="absolute inset-0 bg-cover bg-center"
-                      style={{ backgroundImage: `url(${modalImg})` }}
-                      aria-label="Opportunity image"
+                  {modalImg ? (
+                    <img 
+                      src={modalImg} 
+                      alt={opp.title || 'Opportunity'}
+                      className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => setEnlargedImage(modalImg)}
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.parentElement.classList.add('bg-emerald-100');
+                      }}
                     />
+                  ) : (
+                    <div className="text-center text-gray-500">
+                      <p className="text-sm">No Image Available</p>
+                    </div>
                   )}
                 </div>
               );
             })()}
             <div className="p-6 pt-5">
-              <h2 className="text-xl font-semibold text-gray-900 mb-1">{selectedOpportunity.title || 'Opportunity Title'}</h2>
-              <p className="text-sm text-gray-500 mb-3">{selectedOpportunity.location || 'Downtown Community Center'}</p>
-              <div className="flex items-center gap-4 text-xs text-gray-500 mb-4 flex-wrap">
-                <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-[11px] tracking-wide">
-                  {selectedOpportunity.category || selectedOpportunity.categories?.[0] || 'General'}
-                </span>
-                <span>{selectedOpportunity.date || selectedOpportunity.createdAt || '23 August 2025'}</span>
-              </div>
-              <p className="text-sm leading-relaxed text-gray-600 mb-6">
-                {selectedOpportunity.description || `Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text.`}
-              </p>
+              {(() => {
+                const application = selectedOpportunity;
+                const opp = application.opportunityId || application.opportunity || application;
+                const applicationStatus = application.status || 'pending';
+                const applicationDate = application.createdAt ? new Date(application.createdAt).toLocaleDateString() : '';
+                const eventDate = opp.date ? new Date(opp.date).toLocaleDateString() : '';
+                
+                return (
+                  <>
+                    <h2 className="text-xl font-semibold text-gray-900 mb-1">{opp.title || 'Opportunity Title'}</h2>
+                    <p className="text-sm text-gray-500 mb-3">{opp.location || 'Location not specified'}</p>
+                    <div className="flex items-center gap-4 text-xs text-gray-500 mb-4 flex-wrap">
+                      <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-[11px] tracking-wide">
+                        {opp.category || 'General'}
+                      </span>
+                      {eventDate && <span>Event: {eventDate}</span>}
+                      {applicationDate && <span>Applied: {applicationDate}</span>}
+                      <span className={`px-2 py-0.5 rounded text-[11px] tracking-wide ${
+                        applicationStatus === 'accepted' ? 'bg-green-100 text-green-600' :
+                        applicationStatus === 'rejected' ? 'bg-red-100 text-red-600' :
+                        'bg-yellow-100 text-yellow-600'
+                      }`}>
+                        Status: {applicationStatus}
+                      </span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-gray-600 mb-4">
+                      {opp.description || 'No description available.'}
+                    </p>
+                    {application.applicationMessage && (
+                      <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium text-gray-700 mb-1">Your Application Message:</p>
+                        <p className="text-sm text-gray-600">{application.applicationMessage}</p>
+                      </div>
+                    )}
+                    {application.reviewMessage && (
+                      <div className="mb-4 p-3 bg-blue-50 rounded-lg">
+                        <p className="text-sm font-medium text-blue-700 mb-1">Review Note:</p>
+                        <p className="text-sm text-blue-600">{application.reviewMessage}</p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 rounded-full bg-gray-200" />
-                  <span className="text-xs text-gray-500">Organizer</span>
+                  {(() => {
+                    const application = selectedOpportunity;
+                    const opp = application.opportunityId || application.opportunity || application;
+                    
+                    return (
+                      <>
+                        {opp.createdBy?.profileImage ? (
+                          <img 
+                            src={opp.createdBy.profileImage} 
+                            alt={opp.createdBy.name || 'NGO'}
+                            className="w-10 h-10 rounded-full object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextElementSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div 
+                          className={`w-10 h-10 rounded-full bg-green-100 flex items-center justify-center ${opp.createdBy?.profileImage ? 'hidden' : ''}`}
+                        >
+                          <span className="text-green-600 text-sm font-semibold">
+                            {(opp.createdBy?.name || 'NGO').charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium text-gray-700">
+                            {opp.createdBy?.name || 'Unknown NGO'}
+                          </span>
+                          <span className="text-xs text-gray-500">Organizer</span>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
                 <button
                   onClick={() => setSelectedOpportunity(null)}
@@ -602,6 +729,29 @@ const MyProfile = () => {
           <input id="profileInput" type="file" accept="image/*" onChange={handleProfileUpload} className="hidden" />
         </div>
       </div>
+      
+      {/* Image Enlargement Modal */}
+      {enlargedImage && (
+        <div 
+          className="fixed inset-0 z-[250] flex items-center justify-center bg-black bg-opacity-75 p-4"
+          onClick={() => setEnlargedImage(null)}
+        >
+          <div className="relative max-w-4xl max-h-full">
+            <img 
+              src={enlargedImage} 
+              alt="Enlarged view"
+              className="max-w-full max-h-full object-contain rounded-lg"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <button
+              onClick={() => setEnlargedImage(null)}
+              className="absolute top-4 right-4 text-white bg-black bg-opacity-50 rounded-full p-2 hover:bg-opacity-75 transition-all"
+            >
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

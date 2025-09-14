@@ -2,6 +2,7 @@
 const User = require('../models/user.model');
 const Opportunity = require('../models/opportunity.model');
 const Application = require('../models/application.model');
+const { createApplicationReceivedNotification } = require('./notification.controller');
 // Added profile handlers
  
 // Get volunteer profile
@@ -145,7 +146,7 @@ const getAllOpportunities = async (req, res) => {
     const { category, location, page = 1, limit = 10 } = req.query;
     
     // Build query
-    const query = { status: 'active' };
+    const query = {}; // Remove status filter to show all events
     if (category && category !== 'all') {
       query.category = category;
     }
@@ -158,7 +159,7 @@ const getAllOpportunities = async (req, res) => {
     
     // Fetch opportunities from database
     const opportunities = await Opportunity.find(query)
-      .populate('createdBy', 'name email')
+      .populate('createdBy', 'name email profileImage')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
@@ -281,6 +282,21 @@ const applyForOpportunity = async (req, res) => {
     await newApplication.populate('opportunityId', 'title date location');
     await newApplication.populate('volunteerId', 'name email');
 
+    // Create notification for NGO about new application
+    try {
+      await createApplicationReceivedNotification({
+        ngoId: opportunity.createdBy,
+        volunteerId: volunteerId,
+        eventId: opportunityId,
+        applicationId: newApplication._id,
+        volunteerName: newApplication.volunteerId.name,
+        eventTitle: newApplication.opportunityId.title
+      });
+    } catch (notificationError) {
+      console.error('Failed to create application notification:', notificationError);
+      // Don't fail the application submission if notification fails
+    }
+
     res.status(201).json({
       success: true,
       message: 'Application submitted successfully',
@@ -326,7 +342,7 @@ const getMyApplications = async (req, res) => {
         path: 'opportunityId',
         populate: {
           path: 'createdBy',
-          select: 'name email'
+          select: 'name email profileImage'
         }
       })
       .sort({ appliedAt: -1 })

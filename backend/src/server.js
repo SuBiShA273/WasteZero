@@ -11,6 +11,7 @@ const messageRoutes = require("../routes/message.routes.js");
 const userRoutes = require("../routes/user.routes.js");
 const ngoRoute = require('../routes/ngo.routes.js');
 const volunteerRoute = require('../routes/volunteer.routes.js');
+const notificationRoutes = require('../routes/notification.routes.js');
 const connectDb = require('../lib/connectDb.js');
 
 // Import the integrated app and server from socket.js (from message-branch)
@@ -42,6 +43,7 @@ app.use("/api/messages", messageRoutes);
 app.use("/api/users", userRoutes);
 app.use('/api/ngo', ngoRoute);
 app.use('/api/volunteer', volunteerRoute);
+app.use('/api/notifications', notificationRoutes);
 
 // Graceful handling for body too large
 app.use((err, req, res, next) => {
