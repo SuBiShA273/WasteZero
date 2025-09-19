@@ -55,6 +55,7 @@ function App() {
             <Route path="/ngo" element={<NGOLayout />}>
               <Route index element={<NGODashboard />} />
               <Route path="dashboard" element={<NGODashboard />} />
+              <Route path="message" element={<MessagePage />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="profile" element={<MyProfile />} />
             </Route>

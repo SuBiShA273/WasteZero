@@ -15,9 +15,14 @@ WasteZero is a comprehensive environmental impact management platform that conne
 - **Volunteer Dashboard**: Opportunity browsing, application management, and participation tracking
 
 ### Real-Time Communication
-- **Instant Messaging**: Socket.IO powered real-time chat between users
-- **Live Notifications**: Real-time updates for applications, approvals, and events
-- **Unread Message Indicators**: Visual cues for new messages and notifications
+- **Role-Based Messaging**: Structured communication channels between user types
+  - NGOs ↔ Volunteers: Coordinate environmental activities and opportunities
+  - Admins ↔ All Users: Platform oversight and support
+  - Cross-role restrictions prevent unauthorized communications
+- **Socket.IO Integration**: Real-time bidirectional messaging with live updates
+- **Message Persistence**: Conversation history stored in MongoDB
+- **Unread Indicators**: Visual badges for new messages with count display
+- **User Role Display**: Clear role identification in chat interface
 
 ### Advanced Event Management
 - **Event Creation**: Rich event creation with image uploads, skill requirements, and detailed descriptions
@@ -196,9 +201,15 @@ project-root/
 - `POST /api/volunteer/apply/:id` - Apply for opportunity
 
 ### Messaging
-- `GET /api/messages/:id` - Fetch conversation messages
-- `POST /api/messages/send/:id` - Send message
-- `GET /api/users/all` - Get all users for messaging
+- `GET /api/messages/:id` - Fetch conversation messages (role-based access)
+- `POST /api/messages/send/:id` - Send message (role validation enforced)
+- `GET /api/users` - Get compatible users for messaging (filtered by role)
+
+### Role-Based Communication Rules
+- **NGO Users**: Can message Volunteers and Admins
+- **Volunteer Users**: Can message NGOs and Admins  
+- **Admin Users**: Can message all user types
+- **Cross-validation**: Both send and receive operations validate role compatibility
 
 ### Notifications
 - `GET /api/notifications` - Fetch user notifications
