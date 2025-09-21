@@ -1,31 +1,12 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { Calendar, Users, Clock, Check, X, Download, UserCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ngoAPI } from '../services/api';
+import { toast } from 'react-toastify';
 
-// --- Sample Data ---
-const sampleVolunteers = [
-  { id: 'v1', name: 'Alice Smith', email: 'alice@example.com', role: 'Coordinator', joinDate: '2024-06-01', status: 'Active' },
-  { id: 'v2', name: 'Bob Johnson', email: 'bob@example.com', role: 'Volunteer', joinDate: '2024-06-02', status: 'Active' }
-];
-const sampleEvents = [
-  { id: 'event1', title: 'Beach Cleanup', date: '2024-06-10', status: 'Scheduled' },
-  { id: 'event2', title: 'Park Restoration', date: '2024-06-15', status: 'Scheduled' }
-];
-const sampleAttendance = {
-  event1: {
-    v1: { status: 'present', arrivalTime: '09:00', notes: '' },
-    v2: { status: 'absent', arrivalTime: '', notes: '' }
-  },
-  event2: {
-    v1: { status: 'present', arrivalTime: '10:00', notes: '' },
-    v2: { status: 'present', arrivalTime: '10:05', notes: '' }
-  }
-};
-
-// --- Hook ---
-const useAttendanceManager = () => {
-  const [volunteers, setVolunteers] = useState(sampleVolunteers);
-  const [events, setEvents] = useState(sampleEvents);
-  const [attendance, setAttendance] = useState(sampleAttendance);
-  const [currentEventId, setCurrentEventId] = useState('event1');
+const AttendanceManager = ({ eventId, onClose }) => {
+  const [attendanceData, setAttendanceData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
   const showNotification = useCallback((message, type = 'info') => {
@@ -34,228 +15,332 @@ const useAttendanceManager = () => {
     setTimeout(() => {
       setNotifications(prev => prev.filter(n => n.id !== id));
     }, 3000);
-  }, []);
-
-  const markAttendance = useCallback((volunteerId, status) => {
-    const currentTime = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-    setAttendance(prev => ({
-      ...prev,
-      [currentEventId]: {
-        ...prev[currentEventId],
-        [volunteerId]: {
-          status,
-          arrivalTime: status === 'present' || status === 'late' ? currentTime : null,
-          notes: prev[currentEventId]?.[volunteerId]?.notes || ''
-        }
-      }
-    }));
-    const volunteer = volunteers.find(v => v.id === volunteerId);
-    showNotification(`Attendance marked as ${status} for ${volunteer?.name}`, 'success');
-  }, [currentEventId, volunteers, showNotification]);
-
-  const markAllPresent = useCallback(() => {
-    const currentTime = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-    const updatedAttendance = {};
-    volunteers.forEach(volunteer => {
-      updatedAttendance[volunteer.id] = {
-        status: 'present',
-        arrivalTime: currentTime,
-        notes: 'Bulk marked present'
-      };
-    });
-    setAttendance(prev => ({
-      ...prev,
-      [currentEventId]: {
-        ...prev[currentEventId],
-        ...updatedAttendance
-      }
-    }));
-    showNotification('All volunteers marked as present', 'success');
-  }, [currentEventId, volunteers, showNotification]);
-
-  const getAttendanceStats = useCallback(() => {
-    const eventAttendance = attendance[currentEventId] || {};
-    let totalVolunteers = volunteers.length;
-    let presentCount = 0;
-    let absentCount = 0;
-    let lateCount = 0;
-    Object.values(eventAttendance).forEach(record => {
-      switch (record.status) {
-        case 'present': presentCount++; break;
-        case 'absent': absentCount++; break;
-        case 'late': lateCount++; break;
-        default: break;
-      }
-    });
-    return { totalVolunteers, presentCount, absentCount, lateCount };
-  }, [attendance, currentEventId, volunteers.length]);
-
-  const exportAttendanceCSV = useCallback(() => {
-    const event = events.find(e => e.id === currentEventId);
-    const eventAttendance = attendance[currentEventId] || {};
-    let csvContent = 'Volunteer ID,Name,Email,Role,Status,Arrival Time,Notes\n';
-    volunteers.forEach(volunteer => {
-      const attendanceRecord = eventAttendance[volunteer.id] || { status: 'pending', arrivalTime: '', notes: '' };
-      csvContent += `${volunteer.id},${volunteer.name},${volunteer.email},${volunteer.role},${attendanceRecord.status},${attendanceRecord.arrivalTime || ''},${attendanceRecord.notes}\n`;
-    });
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.setAttribute('hidden', '');
-    a.setAttribute('href', url);
-    a.setAttribute('download', `attendance_${event ? event.title.replace(/\s+/g, '_') : currentEventId}_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    showNotification('Attendance report exported successfully', 'success');
-  }, [events, currentEventId, attendance, volunteers, showNotification]);
-
-  return {
-    volunteers,
-    events,
-    attendance,
-    currentEventId,
-    notifications,
-    setCurrentEventId,
-    markAttendance,
-    markAllPresent,
-    exportAttendanceCSV,
-    getAttendanceStats,
-    currentEvent: events.find(e => e.id === currentEventId),
-    currentEventAttendance: attendance[currentEventId] || {}
-  };
-};
-
-// --- CSS ---
-const styles = `
-.attendance-manager-container {
-  font-family: Arial, sans-serif;
-  max-width: 700px;
-  margin: 40px auto;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px #0002;
-  padding: 32px;
-}
-.attendance-manager-header {
-  font-size: 2em;
-  margin-bottom: 16px;
-  color: #2c3e50;
-}
-.attendance-manager-section {
-  margin-bottom: 24px;
-}
-.attendance-manager-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 16px;
-}
-.attendance-manager-table th, .attendance-manager-table td {
-  border: 1px solid #eee;
-  padding: 8px 12px;
-  text-align: left;
-}
-.attendance-manager-table th {
-  background: #f7f7f7;
-}
-.attendance-manager-btn {
-  background: #3498db;
-  color: #fff;
-  border: none;
-  padding: 8px 16px;
-  margin-right: 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 1em;
-}
-.attendance-manager-btn:active {
-  background: #2980b9;
-}
-.attendance-manager-notification {
-  margin-top: 16px;
-  padding: 8px 12px;
-  border-radius: 4px;
-  background: #eafaf1;
-  color: #27ae60;
-  font-weight: bold;
-}
-`;
-
-// --- Component ---
-const AttendanceManager = () => {
-  const manager = useAttendanceManager();
-
-  // Inject CSS once
-  React.useEffect(() => {
-    if (!document.getElementById('attendance-manager-css')) {
-      const style = document.createElement('style');
-      style.id = 'attendance-manager-css';
-      style.innerHTML = styles;
-      document.head.appendChild(style);
+    
+    // Also show toast notification
+    if (type === 'success') {
+      toast.success(message);
+    } else if (type === 'error') {
+      toast.error(message);
+    } else {
+      toast.info(message);
     }
   }, []);
 
+  // Load attendance data
+  const loadAttendanceData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await ngoAPI.getEventAttendance(eventId);
+      if (response.success) {
+        setAttendanceData(response.data);
+      } else {
+        showNotification('Failed to load attendance data', 'error');
+      }
+    } catch (error) {
+      console.error('Error loading attendance:', error);
+      showNotification('Failed to load attendance data', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId, showNotification]);
+
+  // Mark individual attendance
+  const markAttendance = useCallback(async (volunteerId, status, notes = '') => {
+    try {
+      setActionLoading(true);
+      const currentTime = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      
+      const response = await ngoAPI.markAttendance(eventId, volunteerId, {
+        status,
+        arrivalTime: (status === 'present' || status === 'late') ? currentTime : '',
+        notes
+      });
+
+      if (response.success) {
+        showNotification(response.message, 'success');
+        await loadAttendanceData(); // Reload data
+      } else {
+        showNotification('Failed to mark attendance', 'error');
+      }
+    } catch (error) {
+      console.error('Error marking attendance:', error);
+      showNotification('Failed to mark attendance', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  }, [eventId, loadAttendanceData, showNotification]);
+
+  // Mark all present
+  const markAllPresent = useCallback(async () => {
+    try {
+      setActionLoading(true);
+      const response = await ngoAPI.markAllPresent(eventId, 'Bulk marked present by NGO');
+      
+      if (response.success) {
+        showNotification(response.message, 'success');
+        await loadAttendanceData(); // Reload data
+      } else {
+        showNotification('Failed to mark all present', 'error');
+      }
+    } catch (error) {
+      console.error('Error marking all present:', error);
+      showNotification('Failed to mark all present', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  }, [eventId, loadAttendanceData, showNotification]);
+
+  // Export attendance report
+  const exportAttendanceCSV = useCallback(async () => {
+    try {
+      setActionLoading(true);
+      await ngoAPI.exportAttendanceReport(eventId);
+      showNotification('Attendance report exported successfully', 'success');
+    } catch (error) {
+      console.error('Error exporting report:', error);
+      showNotification('Failed to export attendance report', 'error');
+    } finally {
+      setActionLoading(false);
+    }
+  }, [eventId, showNotification]);
+
+  useEffect(() => {
+    if (eventId) {
+      loadAttendanceData();
+    }
+  }, [eventId, loadAttendanceData]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <span className="ml-3 text-gray-600">Loading attendance data...</span>
+      </div>
+    );
+  }
+
+  if (!attendanceData) {
+    return (
+      <div className="flex items-center justify-center p-12">
+        <div className="text-center">
+          <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600">Failed to load attendance data</p>
+          <button 
+            onClick={loadAttendanceData}
+            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const { event, volunteers, stats } = attendanceData;
+
   return (
-    <div className="attendance-manager-container">
-      <div className="attendance-manager-header">Attendance Manager</div>
-      <div className="attendance-manager-section">
-        <strong>Current Event:</strong>
-        <select
-          value={manager.currentEventId}
-          onChange={e => manager.setCurrentEventId(e.target.value)}
-          style={{ marginLeft: 8, padding: '4px 8px' }}
-        >
-          {manager.events.map(ev => (
-            <option key={ev.id} value={ev.id}>{ev.title} ({ev.date})</option>
-          ))}
-        </select>
+    <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold flex items-center gap-2">
+              <UserCheck className="w-6 h-6" />
+              Attendance Manager
+            </h2>
+            <p className="text-blue-100 mt-1">Track volunteer attendance for your events</p>
+          </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-blue-600 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
-      <div className="attendance-manager-section">
-        <strong>Volunteers:</strong>
-        <table className="attendance-manager-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Attendance</th>
-            </tr>
-          </thead>
-          <tbody>
-            {manager.volunteers.map(v => {
-              const att = manager.currentEventAttendance[v.id] || {};
-              return (
-                <tr key={v.id}>
-                  <td>{v.name}</td>
-                  <td>{v.role}</td>
-                  <td>{v.status}</td>
-                  <td>
-                    <select
-                      value={att.status || 'pending'}
-                      onChange={e => manager.markAttendance(v.id, e.target.value)}
-                    >
-                      <option value="present">Present</option>
-                      <option value="absent">Absent</option>
-                      <option value="late">Late</option>
-                      <option value="pending">Pending</option>
-                    </select>
-                  </td>
+
+      {/* Event Details */}
+      <div className="p-6 border-b border-gray-200 bg-gray-50">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="flex items-center">
+            <Calendar className="w-5 h-5 text-blue-600 mr-2" />
+            <div>
+              <p className="text-sm text-gray-600">Event</p>
+              <p className="font-semibold">{event.title}</p>
+            </div>
+          </div>
+          <div className="flex items-center">
+            <Clock className="w-5 h-5 text-green-600 mr-2" />
+            <div>
+              <p className="text-sm text-gray-600">Date</p>
+              <p className="font-semibold">{new Date(event.date).toLocaleDateString()}</p>
+            </div>
+          </div>
+          <div className="flex items-center">
+            <Users className="w-5 h-5 text-purple-600 mr-2" />
+            <div>
+              <p className="text-sm text-gray-600">Location</p>
+              <p className="font-semibold">{event.location}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Statistics */}
+      <div className="p-6 border-b border-gray-200">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="bg-blue-50 rounded-lg p-4 text-center">
+            <div className="text-2xl font-bold text-blue-600">{stats.total}</div>
+            <div className="text-sm text-blue-700">Total Volunteers</div>
+          </div>
+          <div className="bg-green-50 rounded-lg p-4 text-center">
+            <div className="text-2xl font-bold text-green-600">{stats.present}</div>
+            <div className="text-sm text-green-700">Present</div>
+          </div>
+          <div className="bg-red-50 rounded-lg p-4 text-center">
+            <div className="text-2xl font-bold text-red-600">{stats.absent}</div>
+            <div className="text-sm text-red-700">Absent</div>
+          </div>
+          <div className="bg-yellow-50 rounded-lg p-4 text-center">
+            <div className="text-2xl font-bold text-yellow-600">{stats.late}</div>
+            <div className="text-sm text-yellow-700">Late</div>
+          </div>
+          <div className="bg-gray-50 rounded-lg p-4 text-center">
+            <div className="text-2xl font-bold text-gray-600">{stats.pending}</div>
+            <div className="text-sm text-gray-700">Pending</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="p-6 border-b border-gray-200">
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={markAllPresent}
+            disabled={actionLoading || volunteers.length === 0}
+            className="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+          >
+            <CheckCircle2 className="w-4 h-4 mr-2" />
+            Mark All Present
+          </button>
+          <button
+            onClick={exportAttendanceCSV}
+            disabled={actionLoading || volunteers.length === 0}
+            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </button>
+          <button
+            onClick={loadAttendanceData}
+            disabled={actionLoading}
+            className="flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:opacity-50 transition-colors"
+          >
+            Refresh Data
+          </button>
+        </div>
+      </div>
+
+      {/* Volunteers List */}
+      <div className="p-6">
+        {volunteers.length === 0 ? (
+          <div className="text-center py-8">
+            <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <p className="text-gray-600">No accepted volunteers for this event</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Volunteer</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Contact</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Status</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Arrival Time</th>
+                  <th className="text-left py-3 px-4 font-semibold text-gray-700">Actions</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <button className="attendance-manager-btn" onClick={manager.markAllPresent}>Mark All Present</button>
-        <button className="attendance-manager-btn" onClick={manager.exportAttendanceCSV}>Export CSV</button>
+              </thead>
+              <tbody>
+                {volunteers.map((volunteer) => (
+                  <tr key={volunteer.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center">
+                        <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mr-3 font-semibold">
+                          {volunteer.volunteerName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{volunteer.volunteerName}</p>
+                          <p className="text-sm text-gray-500">Applied: {new Date(volunteer.appliedAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="text-sm text-gray-900">{volunteer.email}</p>
+                      <p className="text-sm text-gray-500">{volunteer.phone || 'No phone'}</p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                        volunteer.attendanceStatus === 'present' ? 'bg-green-100 text-green-800' :
+                        volunteer.attendanceStatus === 'absent' ? 'bg-red-100 text-red-800' :
+                        volunteer.attendanceStatus === 'late' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {volunteer.attendanceStatus.charAt(0).toUpperCase() + volunteer.attendanceStatus.slice(1)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="text-sm text-gray-900">{volunteer.arrivalTime || '-'}</p>
+                      {volunteer.notes && (
+                        <p className="text-xs text-gray-500 mt-1">{volunteer.notes}</p>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex space-x-1">
+                        <button
+                          onClick={() => markAttendance(volunteer.volunteerId, 'present')}
+                          disabled={actionLoading}
+                          className="px-2 py-1 bg-green-600 text-white rounded text-xs hover:bg-green-700 disabled:opacity-50"
+                        >
+                          Present
+                        </button>
+                        <button
+                          onClick={() => markAttendance(volunteer.volunteerId, 'late')}
+                          disabled={actionLoading}
+                          className="px-2 py-1 bg-yellow-600 text-white rounded text-xs hover:bg-yellow-700 disabled:opacity-50"
+                        >
+                          Late
+                        </button>
+                        <button
+                          onClick={() => markAttendance(volunteer.volunteerId, 'absent')}
+                          disabled={actionLoading}
+                          className="px-2 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700 disabled:opacity-50"
+                        >
+                          Absent
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-      <div className="attendance-manager-section">
-        <strong>Attendance Stats:</strong>
-        <pre style={{ background: '#f7f7f7', padding: 12, borderRadius: 4 }}>
-          {JSON.stringify(manager.getAttendanceStats(), null, 2)}
-        </pre>
-      </div>
-      {manager.notifications.map(n => (
-        <div key={n.id} className="attendance-manager-notification">{n.message}</div>
+
+      {/* Notifications */}
+      {notifications.map(n => (
+        <div 
+          key={n.id} 
+          className={`fixed bottom-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+            n.type === 'success' ? 'bg-green-100 text-green-800' :
+            n.type === 'error' ? 'bg-red-100 text-red-800' :
+            'bg-blue-100 text-blue-800'
+          }`}
+        >
+          {n.message}
+        </div>
       ))}
     </div>
   );

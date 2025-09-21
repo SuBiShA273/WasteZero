@@ -32,6 +32,7 @@ import { ngoAPI } from '../services/api'
 import { toast } from 'react-toastify'
 import Navbar from '../components/Navbar'
 import Side from '../components/Side'
+import AttendanceManager from './AttendanceManager'
 
 // Modern CreateEventModal component with enhanced UI
 const CreateEventModal = memo(({ 
@@ -910,7 +911,9 @@ const NGODashboard = () => {
   const [error, setError] = useState(null)
   const [showCreateEventModal, setShowCreateEventModal] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
-  const [activeTab, setActiveTab] = useState('dashboard') // dashboard, events, volunteers
+  const [activeTab, setActiveTab] = useState('dashboard') // dashboard, events, volunteers, attendance
+  const [showAttendanceModal, setShowAttendanceModal] = useState(false)
+  const [selectedEventForAttendance, setSelectedEventForAttendance] = useState(null)
 
   // Check if mobile screen size
   useEffect(() => {
@@ -1873,6 +1876,77 @@ const NGODashboard = () => {
     </div>
   )
 
+  // Attendance Tab Render Function
+  const renderAttendanceTab = () => (
+    <div className="space-y-6">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <UserCheck className="w-7 h-7 text-green-600" />
+              Event Attendance Management
+            </h2>
+            <p className="text-gray-600 mt-1">Manage volunteer attendance for your events</p>
+          </div>
+        </div>
+
+        {/* Event Selection Grid */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {events.filter(event => event.status === 'active').map(event => (
+            <div key={event.id} className="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-green-300 transition-colors">
+              <div className="flex items-start justify-between mb-3">
+                <h3 className="font-semibold text-gray-900 text-lg">{event.title}</h3>
+                <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">
+                  Active
+                </span>
+              </div>
+              
+              <div className="space-y-2 mb-4">
+                <div className="flex items-center text-sm text-gray-600">
+                  <Calendar className="w-4 h-4 mr-2" />
+                  {new Date(event.date).toLocaleDateString()}
+                </div>
+                <div className="flex items-center text-sm text-gray-600">
+                  <MapPin className="w-4 h-4 mr-2" />
+                  {event.location}
+                </div>
+                <div className="flex items-center text-sm text-gray-600">
+                  <Users className="w-4 h-4 mr-2" />
+                  {event.registered} registered volunteers
+                </div>
+              </div>
+
+              <button
+                onClick={() => {
+                  setSelectedEventForAttendance(event.id);
+                  setShowAttendanceModal(true);
+                }}
+                className="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors font-medium flex items-center justify-center gap-2"
+              >
+                <UserCheck className="w-4 h-4" />
+                Manage Attendance
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {events.filter(event => event.status === 'active').length === 0 && (
+          <div className="text-center py-12">
+            <UserCheck className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No Active Events</h3>
+            <p className="text-gray-500">Create an event to start managing volunteer attendance</p>
+            <button
+              onClick={() => setShowCreateEventModal(true)}
+              className="mt-4 bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors font-medium"
+            >
+              Create Event
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Navbar />
@@ -1925,7 +1999,8 @@ const NGODashboard = () => {
                 {[
                   { id: 'dashboard', label: 'Overview', icon: BarChart3, hideOnMobile: false },
                   { id: 'events', label: 'My Events', icon: Calendar, hideOnMobile: false },
-                  { id: 'volunteers', label: 'Volunteers', icon: Users, hideOnMobile: false }
+                  { id: 'volunteers', label: 'Volunteers', icon: Users, hideOnMobile: false },
+                  { id: 'attendance', label: 'Attendance', icon: UserCheck, hideOnMobile: false }
                 ].map(tab => (
                   <button
                     key={tab.id}
@@ -1948,6 +2023,7 @@ const NGODashboard = () => {
             {activeTab === 'dashboard' && renderDashboardTab()}
             {activeTab === 'events' && renderEventsTab()}
             {activeTab === 'volunteers' && renderVolunteersTab()}
+            {activeTab === 'attendance' && renderAttendanceTab()}
           </div>
         </div>
       </div>
@@ -1997,6 +2073,21 @@ const NGODashboard = () => {
         handleUpdateEvent={handleUpdateEvent}
         loading={loading}
       />
+
+      {/* Attendance Management Modal */}
+      {showAttendanceModal && selectedEventForAttendance && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-hidden shadow-2xl">
+            <AttendanceManager
+              eventId={selectedEventForAttendance}
+              onClose={() => {
+                setShowAttendanceModal(false);
+                setSelectedEventForAttendance(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

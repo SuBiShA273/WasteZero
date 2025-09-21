@@ -724,6 +724,242 @@ const reviewApplication = async (req, res) => {
   }
 };
 
+// Attendance Management Functions
+
+// Get Event Attendance
+const getEventAttendance = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const ngoId = req.user.id;
+
+    // Verify NGO owns this event
+    const event = await Opportunity.findOne({ _id: eventId, createdBy: ngoId });
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found or access denied'
+      });
+    }
+
+    // Get all accepted applications (volunteers) for this event
+    const applications = await Application.find({ 
+      opportunityId: eventId, 
+      status: 'accepted' 
+    })
+    .populate('volunteerId', 'name email phone')
+    .sort({ appliedAt: 1 });
+
+    // Format for frontend
+    const attendanceData = applications.map(app => ({
+      id: app._id,
+      volunteerId: app.volunteerId._id,
+      volunteerName: app.volunteerId.name,
+      email: app.volunteerId.email,
+      phone: app.volunteerId.phone,
+      attendanceStatus: app.attendance?.status || 'pending',
+      arrivalTime: app.attendance?.arrivalTime || '',
+      notes: app.attendance?.notes || '',
+      markedAt: app.attendance?.markedAt,
+      appliedAt: app.appliedAt
+    }));
+
+    res.json({
+      success: true,
+      data: {
+        event: {
+          id: event._id,
+          title: event.title,
+          date: event.date,
+          location: event.location
+        },
+        volunteers: attendanceData,
+        stats: {
+          total: attendanceData.length,
+          present: attendanceData.filter(v => v.attendanceStatus === 'present').length,
+          absent: attendanceData.filter(v => v.attendanceStatus === 'absent').length,
+          late: attendanceData.filter(v => v.attendanceStatus === 'late').length,
+          pending: attendanceData.filter(v => v.attendanceStatus === 'pending').length
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching event attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch attendance data'
+    });
+  }
+};
+
+// Mark Single Volunteer Attendance
+const markAttendance = async (req, res) => {
+  try {
+    const { eventId, volunteerId } = req.params;
+    const { status, arrivalTime, notes } = req.body;
+    const ngoId = req.user.id;
+
+    // Verify NGO owns this event
+    const event = await Opportunity.findOne({ _id: eventId, createdBy: ngoId });
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found or access denied'
+      });
+    }
+
+    // Find the application
+    const application = await Application.findOne({ 
+      opportunityId: eventId, 
+      volunteerId: volunteerId,
+      status: 'accepted'
+    }).populate('volunteerId', 'name');
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: 'Volunteer application not found or not accepted'
+      });
+    }
+
+    // Update attendance
+    const currentTime = new Date().toLocaleTimeString('en-US', { 
+      hour12: false, 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    });
+
+    application.attendance = {
+      status: status,
+      markedAt: new Date(),
+      markedBy: ngoId,
+      arrivalTime: (status === 'present' || status === 'late') ? (arrivalTime || currentTime) : '',
+      notes: notes || ''
+    };
+
+    await application.save();
+
+    res.json({
+      success: true,
+      message: `Attendance marked as ${status} for ${application.volunteerId.name}`,
+      data: {
+        volunteerId: volunteerId,
+        status: status,
+        arrivalTime: application.attendance.arrivalTime,
+        markedAt: application.attendance.markedAt
+      }
+    });
+  } catch (error) {
+    console.error('Error marking attendance:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to mark attendance'
+    });
+  }
+};
+
+// Mark All Volunteers Present
+const markAllPresent = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const { notes } = req.body;
+    const ngoId = req.user.id;
+
+    // Verify NGO owns this event
+    const event = await Opportunity.findOne({ _id: eventId, createdBy: ngoId });
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found or access denied'
+      });
+    }
+
+    // Get all accepted applications for this event
+    const applications = await Application.find({ 
+      opportunityId: eventId, 
+      status: 'accepted' 
+    });
+
+    const currentTime = new Date().toLocaleTimeString('en-US', { 
+      hour12: false, 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    });
+
+    // Update all applications
+    const updatePromises = applications.map(app => {
+      app.attendance = {
+        status: 'present',
+        markedAt: new Date(),
+        markedBy: ngoId,
+        arrivalTime: currentTime,
+        notes: notes || 'Bulk marked present'
+      };
+      return app.save();
+    });
+
+    await Promise.all(updatePromises);
+
+    res.json({
+      success: true,
+      message: `All ${applications.length} volunteers marked as present`,
+      data: {
+        eventId: eventId,
+        markedCount: applications.length,
+        markedAt: new Date()
+      }
+    });
+  } catch (error) {
+    console.error('Error marking all present:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to mark all present'
+    });
+  }
+};
+
+// Export Attendance Report
+const exportAttendanceReport = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const ngoId = req.user.id;
+
+    // Verify NGO owns this event
+    const event = await Opportunity.findOne({ _id: eventId, createdBy: ngoId });
+    if (!event) {
+      return res.status(404).json({
+        success: false,
+        message: 'Event not found or access denied'
+      });
+    }
+
+    // Get attendance data
+    const applications = await Application.find({ 
+      opportunityId: eventId, 
+      status: 'accepted' 
+    })
+    .populate('volunteerId', 'name email phone')
+    .sort({ appliedAt: 1 });
+
+    // Generate CSV content
+    let csvContent = 'Volunteer ID,Name,Email,Phone,Status,Arrival Time,Notes,Applied Date\n';
+    
+    applications.forEach(app => {
+      const attendance = app.attendance || {};
+      csvContent += `${app.volunteerId._id},${app.volunteerId.name},${app.volunteerId.email},${app.volunteerId.phone || ''},${attendance.status || 'pending'},${attendance.arrivalTime || ''},${(attendance.notes || '').replace(/,/g, ';')},${app.appliedAt.toISOString().split('T')[0]}\n`;
+    });
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="attendance_${event.title.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().split('T')[0]}.csv"`);
+    res.send(csvContent);
+  } catch (error) {
+    console.error('Error exporting attendance report:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to export attendance report'
+    });
+  }
+};
+
 module.exports = {
   getDashboardStats,
   getRecentActivities,
@@ -737,5 +973,10 @@ module.exports = {
   getVolunteerDetails,
   sendMessageToVolunteer,
   getEventReport,
-  getVolunteerReport
+  getVolunteerReport,
+  // New attendance functions
+  getEventAttendance,
+  markAttendance,
+  markAllPresent,
+  exportAttendanceReport
 };

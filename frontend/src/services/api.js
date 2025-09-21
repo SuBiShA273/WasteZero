@@ -240,6 +240,40 @@ export const ngoAPI = {
     const response = await api.get(`/ngo/reports/volunteers?period=${period}`);
     return response.data;
   },
+
+  // Attendance management
+  getEventAttendance: async (eventId) => {
+    const response = await api.get(`/ngo/events/${eventId}/attendance`);
+    return response.data;
+  },
+
+  markAttendance: async (eventId, volunteerId, attendanceData) => {
+    const response = await api.post(`/ngo/events/${eventId}/attendance/${volunteerId}`, attendanceData);
+    return response.data;
+  },
+
+  markAllPresent: async (eventId, notes = '') => {
+    const response = await api.post(`/ngo/events/${eventId}/attendance/mark-all-present`, { notes });
+    return response.data;
+  },
+
+  exportAttendanceReport: async (eventId) => {
+    const response = await api.get(`/ngo/events/${eventId}/attendance/export`, {
+      responseType: 'blob'
+    });
+    
+    // Create download link
+    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `attendance_report_${eventId}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    
+    return { success: true, message: 'Report downloaded successfully' };
+  },
 };
 
 // Volunteer API endpoints
