@@ -20,7 +20,10 @@ const {
   getEventAttendance,
   markAttendance,
   markAllPresent,
-  exportAttendanceReport
+  exportAttendanceReport,
+  // Analytics functions
+  getAnalyticsData,
+  getVolunteerAnalytics
 } = require('../controllers/ngo.controller');
 
 const protectRoute = require('../middleware/protectRoute');
@@ -74,5 +77,9 @@ router.get('/events/:eventId/attendance', getEventAttendance);
 router.post('/events/:eventId/attendance/:volunteerId', markAttendance);
 router.post('/events/:eventId/attendance/mark-all-present', markAllPresent);
 router.get('/events/:eventId/attendance/export', exportAttendanceReport);
+
+// Analytics routes
+router.get('/analytics', protectRoute, getAnalyticsData);
+router.get('/analytics/volunteer/:volunteerId', protectRoute, getVolunteerAnalytics);
 
 module.exports = router;

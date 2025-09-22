@@ -148,6 +148,22 @@ export const adminAPI = {
     });
     return response.data;
   },
+
+  // Analytics
+  getAnalytics: async (timeRange = 'month') => {
+    const response = await api.get(`/users/admin/analytics?timeRange=${timeRange}`);
+    return response.data;
+  },
+
+  getNGOAnalytics: async (ngoId, timeRange = 'month') => {
+    const response = await api.get(`/users/admin/analytics/ngo/${ngoId}?timeRange=${timeRange}`);
+    return response.data;
+  },
+
+  getVolunteerAnalytics: async (volunteerId) => {
+    const response = await api.get(`/users/admin/analytics/volunteer/${volunteerId}`);
+    return response.data;
+  },
 };
 
 // Message API endpoints
@@ -274,6 +290,28 @@ export const ngoAPI = {
     
     return { success: true, message: 'Report downloaded successfully' };
   },
+
+  // Analytics
+  getAnalytics: async (timeRange = 'month') => {
+    const response = await api.get(`/ngo/analytics?timeRange=${timeRange}`);
+    return response.data;
+  },
+
+  getVolunteerAnalytics: async (volunteerId) => {
+    const response = await api.get(`/ngo/analytics/volunteer/${volunteerId}`);
+    return response.data;
+  },
+
+  // Matching functionality
+  getMatchingVolunteers: async (opportunityId, limit = 20) => {
+    const response = await api.get(`/matching/volunteers/${opportunityId}?limit=${limit}`);
+    return response.data;
+  },
+
+  inviteVolunteer: async (opportunityId, volunteerId) => {
+    const response = await api.post('/matching/invite', { opportunityId, volunteerId });
+    return response.data;
+  }
 };
 
 // Volunteer API endpoints
@@ -281,6 +319,12 @@ export const volunteerAPI = {
   // Dashboard data
   getDashboardStats: async () => {
     const response = await api.get('/volunteer/dashboard-stats');
+    return response.data;
+  },
+
+  // Analytics  
+  getAnalytics: async () => {
+    const response = await api.get('/volunteer/analytics');
     return response.data;
   },
 
@@ -342,6 +386,17 @@ export const volunteerAPI = {
     const response = await api.get('/volunteer/notifications');
     return response.data;
   },
+
+  // Matching functionality
+  getMatchingOpportunities: async (limit = 10) => {
+    const response = await api.get(`/matching/opportunities?limit=${limit}`);
+    return response.data;
+  },
+
+  updatePreferences: async (preferences) => {
+    const response = await api.put('/matching/preferences', preferences);
+    return response.data;
+  }
 };
 
 // --- Interceptors for Logging (from main branch) ---
@@ -391,6 +446,33 @@ export const notificationAPI = {
 
   deleteNotification: async (notificationId) => {
     const response = await api.delete(`/notifications/${notificationId}`);
+    return response.data;
+  }
+};
+
+// Matching API
+export const matchingAPI = {
+  // Get matching opportunities for volunteers
+  getMatchingOpportunities: async (limit = 10) => {
+    const response = await api.get(`/matching/opportunities?limit=${limit}`);
+    return response.data;
+  },
+
+  // Get matching volunteers for NGOs
+  getMatchingVolunteers: async (opportunityId, limit = 20) => {
+    const response = await api.get(`/matching/volunteers/${opportunityId}?limit=${limit}`);
+    return response.data;
+  },
+
+  // Update volunteer preferences
+  updateVolunteerPreferences: async (preferences) => {
+    const response = await api.put('/matching/preferences', preferences);
+    return response.data;
+  },
+
+  // Invite volunteer to opportunity (NGO only)
+  inviteVolunteer: async (opportunityId, volunteerId) => {
+    const response = await api.post('/matching/invite', { opportunityId, volunteerId });
     return response.data;
   }
 };
